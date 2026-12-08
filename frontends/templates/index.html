@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RoxyMart - Thiên Đường Mua Sắm Trực Tuyến Hiện Đại</title>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#2563EB',
+                        'primary-dark': '#1D4ED8',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- Custom Clean & Minimalist CSS -->
+    <link rel="stylesheet" href="../css/style.css?v=2">
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-blue-600 selection:text-white">
+
+    <!-- ================= THÔNG BÁO TOAST ================= -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col items-end pointer-events-none"></div>
+
+    <!-- ================= THANH ĐIỀU HƯỚNG CỐ ĐỊNH (STICKY NAVBAR) ================= -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-sm border-b border-slate-200/80 shadow-xs">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            
+            <!-- Logo cửa hàng -->
+            <a href="javascript:void(0)" onclick="handleSelectCategory('Tất cả')" class="flex items-center gap-2.5 shrink-0 group">
+                <img src="../logo.png" alt="RoxyMart" class="h-10 w-10 rounded-full object-cover shadow-xs">
+                <div>
+                    <span class="text-base font-extrabold text-slate-900 tracking-tight block leading-tight">RoxyMart</span>
+                    <span class="text-[10px] text-slate-400 font-medium block leading-none">Mua sắm tiện lợi</span>
+                </div>
+            </a>
+
+            <!-- Thanh tìm kiếm nhanh -->
+            <div class="flex-1 max-w-lg mx-2 hidden sm:block">
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                        <i class="fa-solid fa-magnifying-glass text-xs"></i>
+                    </span>
+                    <input type="text" id="search-input" 
+                           placeholder="Tìm kiếm hơn 300+ sản phẩm theo tên..." 
+                           class="input-minimal w-full pl-9 pr-3.5 py-2 bg-slate-50 hover:bg-slate-100/60 focus:bg-white text-xs text-slate-800 placeholder-slate-400">
+                </div>
+            </div>
+
+            <!-- Các nút hành động chính -->
+            <div class="flex items-center gap-2">
+
+                <!-- Nút Lịch sử đơn hàng -->
+                <button onclick="openMyOrdersModal()" 
+                        class="px-3 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition flex items-center gap-1.5"
+                        title="Xem lại các đơn hàng đã mua">
+                    <i class="fa-regular fa-clock text-sm text-slate-400"></i>
+                    <span class="hidden md:inline">Đơn hàng</span>
+                </button>
+
+                <!-- Nút Giỏ hàng -->
+                <button onclick="openCartDrawer()" 
+                        class="relative px-3 py-2 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-100 transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-cart-shopping text-sm text-slate-700"></i>
+                    <span class="hidden md:inline">Giỏ hàng</span>
+                    <span id="cart-badge" 
+                          class="hidden ml-1 px-1.5 py-0.2 min-w-4 text-[10px] font-bold bg-blue-600 text-white rounded-full text-center">
+                        0
+                    </span>
+                </button>
+
+                <!-- Tài khoản (Chưa đăng nhập) -->
+                <div id="auth-logged-out" class="flex items-center">
+                    <button onclick="openAuthModal('login')" 
+                            class="btn-primary text-white text-xs font-semibold px-3.5 py-2 shadow-xs">
+                        Đăng nhập
+                    </button>
+                </div>
+
+                <!-- Tài khoản (Đã đăng nhập) -->
+                <div id="auth-logged-in" class="hidden flex items-center gap-1 relative group">
+                    <button class="flex items-center gap-2 p-1.5 pr-2.5 rounded-lg border border-slate-200/80 bg-white hover:bg-slate-50 transition">
+                        <div class="w-6 h-6 rounded-md bg-blue-50 text-blue-600 font-semibold text-[11px] flex items-center justify-center">
+                            <i class="fa-regular fa-user"></i>
+                        </div>
+                        <span id="user-name-display" class="text-xs font-semibold text-slate-700 max-w-[120px] truncate">Khách hàng</span>
+                        <i class="fa-solid fa-chevron-down text-[9px] text-slate-400 ml-0.5"></i>
+                    </button>
+
+                    <!-- Dropdown người dùng -->
+                    <div class="absolute right-0 top-full mt-1.5 w-48 bg-white rounded-xl shadow-lg border border-slate-200/80 py-1 hidden group-hover:block transition z-40">
+                        <button onclick="openProfileModal()" class="w-full text-left px-3.5 py-2 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2">
+                            <i class="fa-regular fa-id-card text-slate-400"></i> Hồ sơ cá nhân
+                        </button>
+                        <button onclick="openMyOrdersModal()" class="w-full text-left px-3.5 py-2 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2">
+                            <i class="fa-regular fa-file-lines text-slate-400"></i> Đơn mua của tôi
+                        </button>
+                        <button id="btn-admin-panel" onclick="openAdminModal()" class="hidden w-full text-left px-3.5 py-2 text-xs text-blue-600 font-semibold hover:bg-blue-50 flex items-center gap-2 border-t border-slate-100">
+                            <i class="fa-solid fa-sliders text-blue-500"></i> Quản trị hệ thống
+                        </button>
+                        <button onclick="handleLogout()" class="w-full text-left px-3.5 py-2 text-xs text-rose-600 hover:bg-rose-50 flex items-center gap-2 border-t border-slate-100 mt-1">
+                            <i class="fa-solid fa-arrow-right-from-bracket text-rose-500"></i> Đăng xuất
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Thanh tìm kiếm trên mobile -->
+        <div class="px-4 pb-2.5 pt-0.5 sm:hidden">
+            <div class="relative">
+                <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                    <i class="fa-solid fa-magnifying-glass text-xs"></i>
+                </span>
+                <input type="text" 
+                       oninput="document.getElementById('search-input').value = this.value; document.getElementById('search-input').dispatchEvent(new Event('input'))"
+                       placeholder="Tìm kiếm sản phẩm..." 
+                       class="input-minimal w-full pl-9 pr-3.5 py-2 bg-slate-50 focus:bg-white text-xs text-slate-800 placeholder-slate-400">
+            </div>
+        </div>
+    </header>
+
+    <!-- ================= 1. HERO BANNER MỚI ================= -->
+    <section class="relative bg-gradient-to-r from-blue-50/80 via-slate-50 to-indigo-50/60 border-b border-slate-200/60 overflow-hidden hero-glow">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 flex flex-col md:flex-row items-center justify-between gap-8">
+            
+            <!-- Cột bên trái: Slogan & Nút khám phá -->
+            <div class="max-w-xl text-center md:text-left z-10">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-blue-100/80 text-blue-700 mb-3.5 border border-blue-200">
+                    <i class="fa-solid fa-tag text-[10px]"></i>
+                    <span>Ưu đãi mùa mua sắm - Giảm tới 15%</span>
+                </div>
+                
+                <h1 class="text-2xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-tight mb-3.5">
+                    Mua Sắm Thông Minh,<br class="hidden sm:inline"> 
+                    <span class="text-blue-600">Ngập Tràn Ưu Đãi</span> Mỗi Ngày
+                </h1>
+                
+                <p class="text-xs sm:text-sm text-slate-600 mb-6 leading-relaxed">
+                    Khám phá hơn <strong>300+ sản phẩm chính hãng</strong> chọn lọc từ 6 nhóm ngành hàng thiết yếu. Trải nghiệm mua sắm mượt mà, thanh toán an toàn và giao nhanh tận nơi.
+                </p>
+
+                <!-- Nút hành động & Điểm nổi bật -->
+                <div class="flex flex-col sm:flex-row items-center gap-3 justify-center md:justify-start">
+                    <a href="#products-section" class="btn-primary text-white text-xs sm:text-sm font-bold px-6 py-3 shadow-md flex items-center gap-2 w-full sm:w-auto justify-center">
+                        <span>Khám phá sản phẩm</span>
+                        <i class="fa-solid fa-arrow-down text-xs"></i>
+                    </a>
+                    <button onclick="handleSelectCategory('Tất cả')" class="w-full sm:w-auto px-5 py-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition">
+                        Xem danh mục nổi bật
+                    </button>
+                </div>
+
+                <!-- 4 Cam kết dịch vụ -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-7 pt-5 border-t border-slate-200/60 text-left">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-truck-fast text-blue-600 text-sm shrink-0"></i>
+                        <span class="text-[11px] font-semibold text-slate-700">Freeship từ 200k</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-shield-check text-blue-600 text-sm shrink-0"></i>
+                        <span class="text-[11px] font-semibold text-slate-700">100% Chính hãng</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-rotate-left text-blue-600 text-sm shrink-0"></i>
+                        <span class="text-[11px] font-semibold text-slate-700">Đổi trả 7 ngày</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-headset text-blue-600 text-sm shrink-0"></i>
+                        <span class="text-[11px] font-semibold text-slate-700">Tư vấn 24/7</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cột bên phải: Ảnh minh họa mua sắm hiện đại -->
+            <div class="relative w-full md:w-auto flex justify-center z-10">
+                <div class="relative w-64 h-64 sm:w-80 sm:h-80 rounded-2xl overflow-hidden shadow-xl border-4 border-white">
+                    <img src="https://images.unsplash.com/photo-1483985988355-763728e1935b?w=800&auto=format&fit=crop&q=80" 
+                         alt="Mua sắm tại RoxyMart" 
+                         class="w-full h-full object-cover">
+                    <div class="absolute inset-0 bg-gradient-to-t from-slate-900/60 via-transparent to-transparent flex items-end p-4">
+                        <div class="text-white">
+                            <span class="px-2 py-0.5 bg-blue-600 rounded text-[10px] font-extrabold uppercase">RoxyMart Official</span>
+                            <div class="text-xs font-bold mt-1">Đầy đủ 6 nhóm hàng thiết yếu</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- ================= NỘI DUNG CHÍNH ================= -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-16 flex-1 w-full" id="products-section">
+
+        <!-- ================= 2. DANH MỤC SẢN PHẨM CÓ BIỂU TƯỢNG (PRODUCT CATEGORIES) ================= -->
+        <section class="mb-8">
+            <div class="flex items-center justify-between mb-3.5">
+                <div>
+                    <h2 class="text-base sm:text-lg font-bold text-slate-900">Danh Mục Ngành Hàng</h2>
+                    <p class="text-xs text-slate-500">Lọc nhanh theo nhóm sản phẩm bạn đang tìm kiếm</p>
+                </div>
+                <button onclick="handleSelectCategory('Tất cả')" class="text-xs text-blue-600 hover:text-blue-800 transition flex items-center gap-1 font-semibold">
+                    <span>Xem tất cả</span>
+                    <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                </button>
+            </div>
+            
+            <!-- Danh sách dạng thẻ danh mục cuộn ngang có biểu tượng -->
+            <div id="category-container" class="flex items-center gap-2.5 overflow-x-auto pb-2 scrollbar-none"></div>
+        </section>
+
+        <!-- ================= 5. BỘ LỌC & SẮP XẾP (FILTER & SORTING TOOLBAR) ================= -->
+        <section class="mb-6 bg-white p-3.5 rounded-xl border border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-xs">
+            
+            <!-- Đếm số lượng sản phẩm đang hiển thị -->
+            <div id="product-count-display" class="text-xs font-medium text-slate-600 text-center sm:text-left">
+                Đang tải dữ liệu sản phẩm...
+            </div>
+
+            <!-- Dropdown sắp xếp theo giá / tên -->
+            <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+                <label for="sort-select" class="text-xs font-semibold text-slate-500 whitespace-nowrap">
+                    <i class="fa-solid fa-arrow-down-wide-short mr-1"></i> Sắp xếp:
+                </label>
+                <select id="sort-select" class="input-minimal bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 cursor-pointer">
+                    <option value="default">Mới nhất (Mặc định)</option>
+                    <option value="price-asc">Giá: Thấp đến Cao</option>
+                    <option value="price-desc">Giá: Cao đến Thấp</option>
+                    <option value="name-asc">Tên sản phẩm: A - Z</option>
+                    <option value="name-desc">Tên sản phẩm: Z - A</option>
+                </select>
+            </div>
+        </section>
+
+        <!-- ================= 3. LƯỚI SẢN PHẨM TRÀN VIỀN (PRODUCT GRID) ================= -->
+        <section class="mb-12">
+            <!-- Loading Indicator -->
+            <div id="products-loading" class="hidden py-24 text-center">
+                <i class="fa-solid fa-spinner fa-spin text-3xl text-blue-600 mb-3"></i>
+                <p class="text-xs text-slate-500 font-medium">Đang tải sản phẩm từ máy chủ...</p>
+            </div>
+
+            <!-- Empty State -->
+            <div id="products-empty" class="hidden py-16 px-6 text-center bg-white rounded-xl border border-dashed border-slate-200 max-w-md mx-auto my-6">
+                <div class="w-14 h-14 rounded-full bg-slate-50 text-slate-400 flex items-center justify-center text-xl mx-auto mb-3">
+                    <i class="fa-solid fa-box-open"></i>
+                </div>
+                <h3 class="text-sm font-bold text-slate-800 mb-1">Không tìm thấy sản phẩm</h3>
+                <p class="text-xs text-slate-500 mb-4">Hiện không có sản phẩm nào phù hợp với bộ lọc hiện tại.</p>
+                <button onclick="handleSelectCategory('Tất cả')" class="btn-primary text-white text-xs font-semibold px-4 py-2">
+                    Xem toàn bộ sản phẩm
+                </button>
+            </div>
+
+            <!-- Grid 4 cột trên màn hình lớn với Thẻ sản phẩm Tràn Viền -->
+            <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5"></div>
+
+            <!-- Phân trang sản phẩm -->
+            <div id="pagination-container" class="mt-8 flex items-center justify-center gap-1.5 flex-wrap"></div>
+        </section>
+
+    </main>
+
+    <!-- ================= 4. NÂNG CẤP FOOTER CHUẨN THƯƠNG MẠI ĐIỆN TỬ ================= -->
+    <footer class="bg-white border-t border-slate-200 text-slate-600 text-xs">
+        
+        <!-- Khối trên: 5 Cột thông tin chuyên nghiệp -->
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8">
+            
+            <!-- CỘT 1: THÔNG TIN CÔNG TY & LIÊN HỆ -->
+            <div class="lg:col-span-1 space-y-3">
+                <div class="flex items-center gap-2">
+                    <img src="../logo.png" alt="RoxyMart" class="h-10 w-10 rounded-full object-cover shadow-xs">
+                    <!-- [HƯỚNG DẪN THAY ĐỔI]: Đổi tên thương hiệu tại đây -->
+                    <span class="text-base font-black text-slate-900 tracking-tight">RoxyMart</span>
+                </div>
+                <!-- [HƯỚNG DẪN THAY ĐỔI]: Đổi đoạn mô tả giới thiệu công ty tại đây -->
+                <p class="text-[11px] text-slate-500 leading-relaxed">
+                    Hệ thống bán lẻ hàng đầu cung cấp hơn 300+ sản phẩm chính hãng thuộc 6 ngành hàng thiết yếu. Cam kết giá tốt, giao nhanh toàn quốc.
+                </p>
+                <div class="space-y-1.5 pt-1 text-[11px] text-slate-500">
+                    <!-- [HƯỚNG DẪN THAY ĐỔI]: Thay số Hotline, Email và Địa chỉ tại các dòng bên dưới -->
+                    <p><i class="fa-solid fa-phone text-blue-600 mr-1.5"></i> Hotline: <strong class="text-slate-800">0328966859</strong></p>
+                    <p><i class="fa-solid fa-envelope text-blue-600 mr-1.5"></i> Email: <strong class="text-slate-800">hello.bacphan@gmail.com</strong></p>
+                    <p><i class="fa-solid fa-location-dot text-blue-600 mr-1.5"></i> Địa chỉ: Số nhà 18, Ngõ 32, Quận Dương Kinh, Hải Phòng</p>
+                </div>
+            </div>
+
+            <!-- CỘT 2: HỖ TRỢ KHÁCH HÀNG -->
+            <div class="space-y-2.5">
+                <h4 class="font-bold text-slate-900 uppercase text-[11px] tracking-wider">Hỗ Trợ Khách Hàng</h4>
+                <ul class="space-y-2 text-slate-500">
+                    <li><a href="javascript:void(0)" class="hover:text-blue-600 transition">Hướng dẫn mua hàng online</a></li>
+                    <li><a href="javascript:void(0)" class="hover:text-blue-600 transition">Chính sách đổi trả & hoàn tiền</a></li>
+                    <li><a href="javascript:void(0)" class="hover:text-blue-600 transition">Chính sách bảo hành sản phẩm</a></li>
+                    <li><a href="javascript:void(0)" class="hover:text-blue-600 transition">Quy trình vận chuyển & giao nhận</a></li>
+                    <li><a href="javascript:void(0)" class="hover:text-blue-600 transition">Câu hỏi thường gặp (FAQ)</a></li>
+                </ul>
+            </div>
+
+            <!-- CỘT 3: VỀ CHÚNG TÔI -->
+            <div class="space-y-2.5">
+                <h4 class="font-bold text-slate-900 uppercase text-[11px] tracking-wider">Về RoxyMart</h4>
+                <ul class="space-y-2 text-slate-500">
+                    <li><a href="javascript:void(0)" class="hover:text-blue-600 transition">Giới thiệu thương hiệu</a></li>
+                    <li><a href="javascript:void(0)" class="hover:text-blue-600 transition">Tuyển dụng nhân sự mới</a></li>
+                    <li><a href="javascript:void(0)" class="hover:text-blue-600 transition">Điều khoản sử dụng dịch vụ</a></li>
+                    <li><a href="javascript:void(0)" class="hover:text-blue-600 transition">Chính sách bảo mật thông tin</a></li>
+                    <li><a href="javascript:void(0)" class="hover:text-blue-600 transition">Hệ thống đối tác & Nhà cung ứng</a></li>
+                </ul>
+            </div>
+
+            <!-- CỘT 4: PHƯƠNG THỨC THANH TOÁN & ĐƠN VỊ VẬN CHUYỂN -->
+            <div class="space-y-3">
+                <h4 class="font-bold text-slate-900 uppercase text-[11px] tracking-wider">Thanh Toán & Vận Chuyển</h4>
+                
+                <div>
+                    <span class="text-[10px] text-slate-400 block mb-1.5 font-medium">Hình thức thanh toán hỗ trợ:</span>
+                    <div class="flex flex-wrap gap-2 text-slate-600">
+                        <span class="px-2 py-1 bg-slate-100 rounded text-[10px] font-bold border border-slate-200">COD</span>
+                        <span class="px-2 py-1 bg-slate-100 rounded text-[10px] font-bold border border-slate-200">Visa / Master</span>
+                        <span class="px-2 py-1 bg-slate-100 rounded text-[10px] font-bold border border-slate-200">VNPAY QR</span>
+                    </div>
+                </div>
+
+                <div class="pt-1">
+                    <span class="text-[10px] text-slate-400 block mb-1.5 font-medium">Đối tác vận chuyển tin cậy:</span>
+                    <div class="flex flex-wrap gap-2 text-slate-600">
+                        <span class="px-2 py-1 bg-slate-100 rounded text-[10px] font-bold border border-slate-200">Giao Hàng Nhanh</span>
+                        <span class="px-2 py-1 bg-slate-100 rounded text-[10px] font-bold border border-slate-200">Viettel Post</span>
+                        <span class="px-2 py-1 bg-slate-100 rounded text-[10px] font-bold border border-slate-200">J&T Express</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CỘT 5: ĐĂNG KÝ BẢN TIN & MẠNG XÃ HỘI -->
+            <div class="space-y-3">
+                <h4 class="font-bold text-slate-900 uppercase text-[11px] tracking-wider">Đăng Ký Nhận Ưu Đãi</h4>
+                <p class="text-[11px] text-slate-500">Đăng ký để nhận voucher giảm giá 10% và cập nhật hàng mới sớm nhất.</p>
+                <div class="flex gap-1.5">
+                    <input type="email" placeholder="Nhập email của bạn..." class="input-minimal w-full px-2.5 py-1.5 text-xs bg-slate-50 text-slate-800">
+                    <button class="btn-primary text-white text-xs font-semibold px-3 py-1.5 shrink-0">
+                        Gửi
+                    </button>
+                </div>
+                
+                <div class="pt-2">
+                    <span class="text-[10px] text-slate-400 block mb-2 font-medium">Kết nối với chúng tôi:</span>
+                    <div class="flex items-center gap-2.5 text-slate-400">
+                        <!-- [HƯỚNG DẪN THAY ĐỔI]: Gắn link Facebook, YouTube, TikTok của bạn vào thuộc tính href -->
+                        <a href="https://www.facebook.com/profile.php?id=61595677740218" target="_blank" class="w-7 h-7 rounded-full bg-slate-100 hover:bg-blue-600 hover:text-white flex items-center justify-center transition">
+                            <i class="fa-brands fa-facebook-f text-xs"></i>
+                        </a>
+                        <a href="https://www.youtube.com/@bacphan2005" target="_blank" class="w-7 h-7 rounded-full bg-slate-100 hover:bg-rose-600 hover:text-white flex items-center justify-center transition">
+                            <i class="fa-brands fa-youtube text-xs"></i>
+                        </a>
+                        <a href="https://www.instagram.com/hiepsibacphan/" target="_blank" class="w-7 h-7 rounded-full bg-slate-100 hover:bg-pink-600 hover:text-white flex items-center justify-center transition">
+                            <i class="fa-brands fa-instagram text-xs"></i>
+                        </a>
+                        <a href="https://www.tiktok.com/@hiepsibacphan" target="_blank" class="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-900 hover:text-white flex items-center justify-center transition">
+                            <i class="fa-brands fa-tiktok text-xs"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Khối dưới: Bản quyền & Chứng nhận -->
+        <div class="border-t border-slate-200/80 bg-slate-50/70 py-4">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-[11px] text-slate-400">
+                <!-- [HƯỚNG DẪN THAY ĐỔI]: Đổi thông tin bản quyền và sinh viên/nhóm thực hiện tại đây -->
+                <p>© 2026 RoxyMart. Tất cả các quyền được bảo lưu | Đây là sản phẩm dành cho mục đích học tập.</p>
+                <div class="flex items-center gap-3">
+                    <span class="hover:text-slate-600 cursor-pointer">Bảo mật</span>
+                    <span>•</span>
+                    <span class="hover:text-slate-600 cursor-pointer">Điều khoản</span>
+                    <span>•</span>
+                    <span class="hover:text-slate-600 cursor-pointer">Sơ đồ trang</span>
+                </div>
+            </div>
+        </div>
+
+    </footer>
+
+    <!-- ================= NGĂN KÉO GIỎ HÀNG (SLIDE-OVER DRAWER) ================= -->
+    <div id="cart-backdrop" class="fixed inset-0 bg-slate-900/30 backdrop-blur-xs z-40 hidden transition-opacity" onclick="closeCartDrawer()"></div>
+    <div id="cart-drawer" class="fixed inset-y-0 right-0 max-w-md w-full bg-white z-50 shadow-2xl flex flex-col translate-x-full transition-transform duration-250 ease-in-out">
+        
+        <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-bag-shopping text-blue-600 text-sm"></i>
+                <h3 class="font-extrabold text-slate-900 text-sm">Giỏ hàng của bạn</h3>
+            </div>
+            <button onclick="closeCartDrawer()" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-md">
+                <i class="fa-solid fa-xmark text-sm"></i>
+            </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-4 space-y-2.5" id="cart-items-list"></div>
+
+        <div id="cart-empty-state" class="hidden flex-1 flex flex-col items-center justify-center p-6 text-center">
+            <div class="w-14 h-14 rounded-full bg-slate-50 text-slate-400 flex items-center justify-center text-xl mb-3">
+                <i class="fa-solid fa-cart-arrow-down"></i>
+            </div>
+            <p class="text-xs font-semibold text-slate-700">Giỏ hàng đang trống</p>
+            <p class="text-[11px] text-slate-400 mt-1 mb-4">Hãy chọn thêm vài sản phẩm bạn ưng ý vào giỏ nhé.</p>
+            <button onclick="closeCartDrawer()" class="px-4 py-2 bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-medium rounded-lg transition">
+                Tiếp tục mua hàng
+            </button>
+        </div>
+
+        <div id="cart-footer" class="p-4 border-t border-slate-100 bg-slate-50/70 space-y-3">
+            <div class="flex items-center justify-between text-xs">
+                <span class="text-slate-500 font-medium">Tạm tính:</span>
+                <span id="cart-subtotal" class="font-extrabold text-slate-900 text-sm">0 ₫</span>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="clearCart()" class="p-2.5 border border-slate-200 text-slate-500 rounded-lg text-xs hover:bg-white transition" title="Xóa toàn bộ giỏ">
+                    <i class="fa-regular fa-trash-can"></i>
+                </button>
+                <button onclick="openCheckoutModal()" class="btn-primary flex-1 py-2.5 text-white text-xs font-semibold shadow-xs flex items-center justify-center gap-1.5">
+                    <span>Tiến hành đặt hàng</span>
+                    <i class="fa-solid fa-arrow-right text-[11px]"></i>
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ================= HỘP THOẠI XEM NHANH SẢN PHẨM ================= -->
+    <div id="product-detail-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs hidden">
+        <div class="bg-white rounded-xl max-w-xl w-full overflow-hidden shadow-xl border border-slate-200 relative max-h-[90vh] flex flex-col sm:flex-row">
+            <button onclick="closeProductDetail()" class="absolute top-3 right-3 z-10 w-7 h-7 rounded-full bg-white/80 backdrop-blur-xs text-slate-500 hover:text-slate-800 flex items-center justify-center shadow-xs">
+                <i class="fa-solid fa-xmark text-xs"></i>
+            </button>
+
+            <div class="sm:w-1/2 bg-slate-100 aspect-square sm:aspect-auto">
+                <img id="detail-img" src="" alt="" class="w-full h-full object-cover">
+            </div>
+
+            <div class="sm:w-1/2 p-5 flex flex-col justify-between">
+                <div>
+                    <span id="detail-category" class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700">Danh mục</span>
+                    <h2 id="detail-name" class="text-sm font-bold text-slate-900 mt-2 leading-snug">Tên sản phẩm</h2>
+                    
+                    <div class="mt-2.5 flex items-baseline gap-2.5">
+                        <span id="detail-price" class="text-lg font-black text-blue-600">0 ₫</span>
+                        <span id="detail-stock" class="text-[11px] text-slate-400">Còn hàng</span>
+                    </div>
+
+                    <div class="mt-3.5 border-t border-slate-100 pt-2.5">
+                        <div class="text-[11px] font-bold text-slate-700 uppercase tracking-wide mb-1">Mô tả chi tiết</div>
+                        <p id="detail-description" class="text-xs text-slate-500 leading-relaxed max-h-32 overflow-y-auto"></p>
+                    </div>
+                </div>
+
+                <div class="mt-4 pt-3 border-t border-slate-100 flex items-center gap-2">
+                    <div class="flex items-center border border-slate-200 rounded-lg px-2 py-1 bg-slate-50">
+                        <span class="text-[11px] text-slate-400 mr-1.5">SL:</span>
+                        <input type="number" id="detail-qty" min="1" value="1" class="w-10 text-center text-xs font-bold bg-transparent focus:outline-none">
+                    </div>
+                    <button onclick="addDetailToCart()" class="btn-primary flex-1 py-2 text-white text-xs font-semibold shadow-xs flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-cart-plus text-[11px]"></i>
+                        <span>Thêm vào giỏ</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= HỘP THOẠI ĐẶT HÀNG (CHECKOUT MODAL) ================= -->
+    <div id="checkout-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs hidden">
+        <div class="bg-white rounded-xl max-w-lg w-full p-5 shadow-xl border border-slate-200 relative max-h-[90vh] overflow-y-auto">
+            <button onclick="closeCheckoutModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700">
+                <i class="fa-solid fa-xmark text-sm"></i>
+            </button>
+
+            <div class="flex items-center gap-2 mb-4">
+                <div class="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center text-xs font-bold">
+                    <i class="fa-solid fa-credit-card"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-slate-900 text-sm">Thông tin nhận hàng & Thanh toán</h3>
+                    <p class="text-[11px] text-slate-400">Vui lòng điền địa chỉ để nhận hàng nhanh nhất</p>
+                </div>
+            </div>
+
+            <form id="form-checkout" class="space-y-3.5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Họ và tên người nhận *</label>
+                        <input type="text" id="checkout-name" required placeholder="Ví dụ: Nguyễn Văn An" 
+                               class="input-minimal w-full px-3 py-2 text-xs text-slate-800 placeholder-slate-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Số điện thoại</label>
+                        <input type="tel" id="checkout-phone" placeholder="Ví dụ: 0912345678" 
+                               class="input-minimal w-full px-3 py-2 text-xs text-slate-800 placeholder-slate-400">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Địa chỉ nhận hàng chi tiết *</label>
+                    <textarea id="checkout-address" required rows="2" placeholder="Số nhà, tên đường, phường/xã, quận/huyện, tỉnh/thành..." 
+                              class="input-minimal w-full px-3 py-2 text-xs text-slate-800 placeholder-slate-400"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Hình thức thanh toán</label>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <label class="flex items-center gap-2 p-2.5 rounded-lg border border-slate-200 cursor-pointer hover:bg-slate-50 transition has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50/30">
+                            <input type="radio" name="payment_method" value="COD" checked class="text-blue-600 focus:ring-blue-500">
+                            <div>
+                                <span class="block text-xs font-semibold text-slate-800">Thanh toán khi nhận</span>
+                                <span class="block text-[10px] text-slate-400">Nhận hàng kiểm tra rồi trả tiền</span>
+                            </div>
+                        </label>
+                        <label class="flex items-center gap-2 p-2.5 rounded-lg border border-slate-200 cursor-pointer hover:bg-slate-50 transition has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50/30">
+                            <input type="radio" name="payment_method" value="BANKING" class="text-blue-600 focus:ring-blue-500">
+                            <div>
+                                <span class="block text-xs font-semibold text-slate-800">Chuyển khoản Online</span>
+                                <span class="block text-[10px] text-slate-400">Thanh toán qua ngân hàng</span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Tóm tắt đơn hàng -->
+                <div class="bg-slate-50 rounded-lg p-3 border border-slate-100">
+                    <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wide block mb-1.5">Tóm tắt đơn hàng</span>
+                    <div id="checkout-items-list" class="space-y-1 mb-2 max-h-28 overflow-y-auto"></div>
+                    <div class="flex justify-between items-center pt-2 border-t border-slate-200 text-xs font-bold">
+                        <span class="text-slate-600">Tổng thanh toán:</span>
+                        <span id="checkout-total" class="text-blue-600 font-extrabold text-sm">0 ₫</span>
+                    </div>
+                </div>
+
+                <button type="submit" id="btn-confirm-checkout" class="btn-primary w-full py-2.5 text-white text-xs font-semibold shadow-xs flex items-center justify-center gap-1.5">
+                    <span>Xác nhận đặt hàng</span>
+                    <i class="fa-solid fa-arrow-right text-[11px]"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= HỘP THOẠI QUÉT MÃ QR PAYOS ================= -->
+    <div id="payos-qr-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs hidden">
+        <div class="bg-white rounded-xl max-w-sm w-full p-5 text-center shadow-xl border border-slate-200 relative">
+            <button onclick="closePayOSModal()" class="absolute top-3.5 right-3.5 text-slate-400 hover:text-slate-700">
+                <i class="fa-solid fa-xmark text-sm"></i>
+            </button>
+
+            <h3 class="text-sm font-bold text-slate-900">Quét mã QR để thanh toán</h3>
+            <p class="text-[11px] text-slate-500 mt-1">Sử dụng App Ngân hàng bất kỳ để quét mã VietQR</p>
+
+            <div class="my-4 p-3 bg-slate-50 rounded-xl border border-slate-200 inline-block">
+                <img id="payos-qr-img" src="" alt="Mã QR thanh toán" class="w-48 h-48 mx-auto">
+            </div>
+
+            <div class="text-xs space-y-1 mb-4">
+                <div>Mã đơn hàng: <strong id="payos-order-id" class="text-slate-800">#0</strong></div>
+                <div>Số tiền: <strong id="payos-amount" class="text-blue-600 text-sm">0 ₫</strong></div>
+            </div>
+
+            <div class="flex items-center justify-center gap-2 text-xs text-amber-600 font-medium bg-amber-50 py-2 rounded-lg mb-3">
+                <i class="fa-solid fa-spinner fa-spin"></i>
+                <span>Đang chờ xác nhận chuyển khoản...</span>
+            </div>
+
+            <a id="payos-checkout-link" href="#" target="_blank" class="text-[11px] text-blue-600 hover:underline">
+                Mở trang thanh toán payOS nếu không quét được QR
+            </a>
+        </div>
+    </div>
+
+    <!-- ================= HỘP THOẠI ĐẶT HÀNG THÀNH CÔNG ================= -->
+    <div id="order-success-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs hidden">
+        <div class="bg-white rounded-xl max-w-sm w-full p-5 text-center shadow-xl border border-slate-200 relative">
+            <div class="w-12 h-12 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg mx-auto mb-3">
+                <i class="fa-solid fa-check"></i>
+            </div>
+            <h3 class="text-sm font-bold text-slate-900 mb-1">Đặt Hàng Thành Công!</h3>
+            <p class="text-xs text-slate-500 mb-4">Cảm ơn bạn đã mua sắm. Đơn hàng đang được đóng gói và giao sớm.</p>
+
+            <div class="bg-slate-50 rounded-lg p-3 text-xs text-left space-y-1.5 border border-slate-100 mb-4">
+                <div class="flex justify-between"><span class="text-slate-400">Mã đơn hàng:</span><span id="success-order-id" class="font-bold text-slate-800">#0</span></div>
+                <div class="flex justify-between border-t border-slate-200/80 pt-1.5"><span class="text-slate-400">Tổng tiền:</span><span id="success-total" class="font-bold text-blue-600">0 ₫</span></div>
+            </div>
+
+            <div class="flex gap-2">
+                <button onclick="closeOrderSuccessModal()" class="flex-1 py-2 rounded-lg border border-slate-200 text-xs font-medium text-slate-600 hover:bg-slate-50 transition">
+                    Tiếp tục xem hàng
+                </button>
+                <button onclick="closeOrderSuccessModal(); openMyOrdersModal();" class="btn-primary flex-1 py-2 text-white text-xs font-semibold transition">
+                    Xem lịch sử đơn
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= HỘP THOẠI ĐĂNG NHẬP / ĐĂNG KÝ ================= -->
+    <div id="auth-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs hidden">
+        <div class="bg-white rounded-xl max-w-sm w-full p-5 shadow-xl border border-slate-200 relative">
+            <button onclick="closeAuthModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700">
+                <i class="fa-solid fa-xmark text-sm"></i>
+            </button>
+
+            <!-- Tabs đăng nhập / đăng ký -->
+            <div class="flex border-b border-slate-200 mb-4">
+                <button id="tab-login" onclick="openAuthModal('login')" class="flex-1 py-2 text-center text-xs font-bold border-b-2 border-blue-600 text-blue-600">
+                    Đăng nhập
+                </button>
+                <button id="tab-register" onclick="openAuthModal('register')" class="flex-1 py-2 text-center text-xs font-medium text-slate-500 hover:text-slate-800">
+                    Đăng ký
+                </button>
+            </div>
+
+            <!-- Form Đăng nhập -->
+            <div id="login-form-container">
+                <form id="form-login" class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Email</label>
+                        <input type="email" id="login-email" required placeholder="nhapemail@example.com" 
+                               class="input-minimal w-full px-3 py-2 text-xs text-slate-800 placeholder-slate-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Mật khẩu</label>
+                        <input type="password" id="login-password" required placeholder="••••••••" 
+                               class="input-minimal w-full px-3 py-2 text-xs text-slate-800 placeholder-slate-400">
+                    </div>
+
+                    <div class="pt-1">
+                        <button type="button" onclick="fillDemoAccount('admin@shop.com', '123456')" 
+                                class="w-full text-left p-2 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-600 text-[11px] font-medium flex items-center justify-between transition">
+                            <span>Điền nhanh tài khoản mẫu</span>
+                            <span class="text-blue-600">admin@shop.com</span>
+                        </button>
+                    </div>
+
+                    <button type="submit" class="btn-primary w-full py-2 text-white text-xs font-semibold shadow-xs">
+                        Đăng nhập
+                    </button>
+                </form>
+            </div>
+
+            <!-- Form Đăng ký -->
+            <div id="register-form-container" class="hidden">
+                <form id="form-register" class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Họ và tên</label>
+                        <input type="text" id="reg-name" required placeholder="Nguyễn Văn A" 
+                               class="input-minimal w-full px-3 py-2 text-xs text-slate-800 placeholder-slate-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Email</label>
+                        <input type="email" id="reg-email" required placeholder="khachhang@example.com" 
+                               class="input-minimal w-full px-3 py-2 text-xs text-slate-800 placeholder-slate-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Mật khẩu</label>
+                        <input type="password" id="reg-password" required placeholder="••••••••" 
+                               class="input-minimal w-full px-3 py-2 text-xs text-slate-800 placeholder-slate-400">
+                    </div>
+                    <button type="submit" class="btn-primary w-full py-2 text-white text-xs font-semibold shadow-xs">
+                        Tạo tài khoản mới
+                    </button>
+                </form>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ================= HỘP THOẠI LỊCH SỬ ĐƠN HÀNG ================= -->
+    <div id="orders-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs hidden">
+        <div class="bg-white rounded-xl max-w-xl w-full p-5 shadow-xl border border-slate-200 relative max-h-[85vh] flex flex-col">
+            <button onclick="closeMyOrdersModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700">
+                <i class="fa-solid fa-xmark text-sm"></i>
+            </button>
+
+            <div class="flex items-center gap-2 mb-4">
+                <div class="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center text-xs font-bold">
+                    <i class="fa-regular fa-clock"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-slate-900 text-sm">Lịch sử đơn hàng của tôi</h3>
+                    <p class="text-[11px] text-slate-400">Theo dõi tiến độ giao hàng và các đơn đã đặt</p>
+                </div>
+            </div>
+
+            <div id="orders-loading" class="hidden py-8 text-center">
+                <i class="fa-solid fa-spinner fa-spin text-lg text-blue-600 mb-1.5"></i>
+                <p class="text-xs text-slate-400">Đang tải lịch sử đơn hàng...</p>
+            </div>
+
+            <div id="orders-empty" class="hidden py-8 text-center text-slate-400 text-xs">
+                Bạn chưa có đơn mua nào. Hãy dạo quanh cửa hàng và chọn món hàng yêu thích nhé!
+            </div>
+
+            <div id="orders-list" class="flex-1 overflow-y-auto pr-1"></div>
+        </div>
+    </div>
+
+    <!-- ================= HỘP THOẠI HỒ SƠ CÁ NHÂN ================= -->
+    <div id="profile-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs hidden">
+        <div class="bg-white rounded-xl max-w-md w-full p-5 shadow-xl border border-slate-200 relative">
+            <button onclick="closeProfileModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700">
+                <i class="fa-solid fa-xmark text-sm"></i>
+            </button>
+
+            <div class="flex items-center gap-2 mb-4">
+                <div class="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center text-xs font-bold">
+                    <i class="fa-regular fa-id-card"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-slate-900 text-sm">Hồ sơ cá nhân</h3>
+                    <p class="text-[11px] text-slate-400">Cập nhật tên hiển thị và mật khẩu tài khoản</p>
+                </div>
+            </div>
+
+            <form id="form-profile" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Email</label>
+                    <input type="email" id="profile-email" disabled class="input-minimal w-full px-3 py-2 text-xs bg-slate-100 text-slate-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Vai trò</label>
+                    <input type="text" id="profile-role" disabled class="input-minimal w-full px-3 py-2 text-xs bg-slate-100 text-slate-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Họ và tên *</label>
+                    <input type="text" id="profile-name" required class="input-minimal w-full px-3 py-2 text-xs text-slate-800">
+                </div>
+                <div class="pt-2 border-t border-slate-100">
+                    <p class="text-[11px] font-semibold text-slate-500 mb-2">Đổi mật khẩu (bỏ trống nếu không đổi)</p>
+                    <div class="space-y-2">
+                        <input type="password" id="profile-current-pass" placeholder="Mật khẩu hiện tại" class="input-minimal w-full px-3 py-2 text-xs text-slate-800">
+                        <input type="password" id="profile-new-pass" placeholder="Mật khẩu mới (tối thiểu 6 ký tự)" class="input-minimal w-full px-3 py-2 text-xs text-slate-800">
+                    </div>
+                </div>
+                <button type="submit" class="btn-primary w-full py-2 text-white text-xs font-semibold shadow-xs">
+                    Lưu thay đổi
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= HỘP THOẠI QUẢN TRỊ (ADMIN) ================= -->
+    <div id="admin-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs hidden">
+        <div class="bg-white rounded-xl max-w-4xl w-full p-5 shadow-xl border border-slate-200 relative max-h-[90vh] flex flex-col">
+            <button onclick="closeAdminModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700">
+                <i class="fa-solid fa-xmark text-sm"></i>
+            </button>
+
+            <div class="flex items-center justify-between mb-3 pr-8">
+                <div class="flex items-center gap-2">
+                    <div class="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center text-xs font-bold">
+                        <i class="fa-solid fa-sliders"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-900 text-sm">Quản trị hệ thống (ADMIN)</h3>
+                        <p class="text-[11px] text-slate-400">Quản lý danh mục sản phẩm và xử lý đơn hàng</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex border-b border-slate-200 mb-4">
+                <button id="admin-tab-products" onclick="switchAdminTab('products')" class="px-4 py-2 text-xs font-bold border-b-2 border-blue-600 text-blue-600">
+                    Quản lý sản phẩm
+                </button>
+                <button id="admin-tab-orders" onclick="switchAdminTab('orders')" class="px-4 py-2 text-xs font-medium text-slate-500 hover:text-slate-800">
+                    Quản lý đơn hàng
+                </button>
+            </div>
+
+            <!-- Tab Sản phẩm -->
+            <div id="admin-panel-products" class="flex-1 overflow-y-auto space-y-4 pr-1">
+                <form id="form-admin-product" class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2.5">
+                    <input type="hidden" id="admin-prod-id">
+                    <div class="flex items-center justify-between">
+                        <span id="admin-prod-form-title" class="text-xs font-bold text-slate-800">Thêm sản phẩm mới</span>
+                        <button type="button" onclick="resetAdminProductForm()" class="text-[11px] text-slate-500 hover:text-slate-800">Làm mới</button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                        <input type="text" id="admin-prod-name" required placeholder="Tên sản phẩm *" class="input-minimal px-2.5 py-1.5 text-xs bg-white sm:col-span-2">
+                        <select id="admin-prod-category" class="input-minimal px-2.5 py-1.5 text-xs bg-white">
+                            <option value="Công nghệ & Điện tử">Công nghệ & Điện tử</option>
+                            <option value="Thời trang & Phụ kiện">Thời trang & Phụ kiện</option>
+                            <option value="Sức khỏe & Làm đẹp">Sức khỏe & Làm đẹp</option>
+                            <option value="Nhà cửa & Đời sống">Nhà cửa & Đời sống</option>
+                            <option value="Hàng tiêu dùng nhanh (FMCG)">Hàng tiêu dùng nhanh (FMCG)</option>
+                            <option value="Sách, Văn phòng phẩm & Giải trí">Sách, Văn phòng phẩm & Giải trí</option>
+                        </select>
+                        <div class="grid grid-cols-2 gap-2">
+                            <input type="number" id="admin-prod-price" required min="0" placeholder="Giá *" class="input-minimal px-2.5 py-1.5 text-xs bg-white">
+                            <input type="number" id="admin-prod-stock" required min="0" placeholder="Kho *" class="input-minimal px-2.5 py-1.5 text-xs bg-white">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <input type="url" id="admin-prod-img" placeholder="URL hình ảnh (tùy chọn)" class="input-minimal px-2.5 py-1.5 text-xs bg-white">
+                        <input type="text" id="admin-prod-desc" placeholder="Mô tả ngắn (tùy chọn)" class="input-minimal px-2.5 py-1.5 text-xs bg-white">
+                    </div>
+                    <div class="flex justify-end">
+                        <button type="submit" class="btn-primary px-4 py-1.5 text-white text-xs font-semibold">Lưu sản phẩm</button>
+                    </div>
+                </form>
+
+                <div id="admin-products-list" class="space-y-2"></div>
+            </div>
+
+            <!-- Tab Đơn hàng -->
+            <div id="admin-panel-orders" class="hidden flex-1 overflow-y-auto space-y-2.5 pr-1">
+                <div id="admin-orders-list" class="space-y-2.5"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="../js/api.js?v=3"></script>
+    <script src="../js/app.js?v=3"></script>
+</body>
+</html>
