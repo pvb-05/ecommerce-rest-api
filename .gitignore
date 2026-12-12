@@ -1,11 +1,23 @@
 # Môi trường ảo Python
 .venv/
+venv/
 
 # File cache biên dịch của Python
-**/__pycache__/
+__pycache__/
+*.py[cod]
+*$py.class
 
-# Biến môi trường & cấu hình IDE
+# Biến môi trường & file cấu hình nhạy cảm
 .env
-.vscode/
-
+.env.*
+!.env.example
 **/config.py
+
+# Cấu hình IDE & Hệ điều hành
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# File ghi chú cá nhân
+NOTE.md
